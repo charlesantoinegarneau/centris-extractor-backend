@@ -92,16 +92,24 @@ async def extract_pdf(file: UploadFile = File(...)):
             temp_file_path = temp_file.name
         
         try:
-            # Extract data using our Python script
-            extracted_data = extract_pdf_data(temp_file_path)
+            # Extract data using the proven extraction logic
+            from core.pdf_extractor import extract_properties_from_pdf
+            extracted_data = extract_properties_from_pdf(pdf_content, file.filename)
+            
+            if not extracted_data:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Aucune propriété trouvée dans le PDF. Vérifiez que le fichier est un PDF Centris valide."
+                )
             
             # Format response
             response = {
                 "success": True,
                 "filename": file.filename,
-                "total_properties": len(extracted_data) if extracted_data else 0,
-                "properties": extracted_data or [],
-                "message": f"Successfully extracted {len(extracted_data) if extracted_data else 0} properties"
+                "total_properties": len(extracted_data),
+                "properties": extracted_data,
+                "message": f"Extraction réussie de {file.filename} - {len(extracted_data)} propriétés trouvées",
+                "extraction_method": "python_backend_proven"
             }
             
             return JSONResponse(content=response)
